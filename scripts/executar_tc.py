@@ -1,9 +1,9 @@
 """Executa o Tech Challenge Fase 2 (Projeto 1) de ponta a ponta e gera o material do relatório.
 
-Uso (na pasta tech-challenge/, com o .venv ativado):
+Uso (na raiz do repositório, com o .venv ativado):
 
     python scripts/executar_tc.py tudo                 # todas as etapas, na ordem (~10–25 min)
-    python scripts/executar_tc.py tudo --rapido        # versão curta só para conferir se está tudo OK (~1–2 min)
+    python scripts/executar_tc.py tudo --rapido        # versão curta isolada em reports_rapido/ (~1–2 min)
 
     python scripts/executar_tc.py ambiente             # 0. confere Python, pacotes, dados e .env
     python scripts/executar_tc.py testes               # 1. roda os testes automatizados (pytest)
@@ -29,7 +29,6 @@ import random
 import subprocess
 import sys
 import time
-from dataclasses import asdict
 from pathlib import Path
 
 os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")
@@ -39,6 +38,19 @@ REPORTS = RAIZ / "reports"
 FIGURAS = REPORTS / "figuras"
 EXPERIMENTOS = REPORTS / "experimentos"
 TRAVA_TESTE = REPORTS / "TESTE_JA_AVALIADO.json"
+
+
+def _contexto_saida(rapido: bool) -> dict[str, Path | str]:
+    """Isola o modo --rapido para jamais sobrescrever artefatos ou MLflow oficiais."""
+    base = (RAIZ / "reports_rapido") if rapido else REPORTS
+    return {
+        "reports": base,
+        "figuras": base / "figuras",
+        "experimentos": base / "experimentos",
+        "trava_teste": base / "TESTE_JA_AVALIADO.json",
+        "exp_mlflow": "tc-fase2-ag-rapido" if rapido else "tc-fase2-ag",
+        "modelo_saida": (base / "modelo_triagem.joblib") if rapido else (RAIZ / "models" / "modelo_triagem.joblib"),
+    }
 
 log = logging.getLogger("executar_tc")
 
@@ -114,14 +126,19 @@ def etapa_ambiente(args) -> bool:
     print(f"Dados ({dados.relative_to(RAIZ)}): {'✅' if dados.exists() else '❌ não encontrado'}")
     ok &= dados.exists()
 
-    from interpretacao_llm.cliente import ConfigLLM
-    cfg = ConfigLLM()
-    if cfg.provedor == "falso":
-        print("LLM: ⚠️ LLM_PROVEDOR=falso (a etapa 6 roda, mas com respostas de mentira)")
-    elif cfg.api_key or (cfg.base_url or "").startswith("http://localhost"):
-        print(f"LLM: ✅ modelo {cfg.modelo} em {cfg.base_url or 'OpenAI'}")
-    else:
-        print("LLM: ⚠️ sem chave no .env (a etapa 6 será pulada). Veja .env.exemplo")
+    try:
+        from interpretacao_llm.cliente import ConfigLLM
+
+        cfg = ConfigLLM()
+        if cfg.provedor == "falso":
+            print("LLM: ⚠️ LLM_PROVEDOR=falso (a etapa 6 roda, mas com respostas de mentira)")
+        elif cfg.api_key or (cfg.base_url or "").startswith(("http://localhost", "http://127.0.0.1")):
+            print(f"LLM: ✅ modelo {cfg.modelo} em {cfg.base_url or 'OpenAI'}")
+        else:
+            print("LLM: ⚠️ sem chave no .env (a etapa 6 será pulada). Veja .env.exemplo")
+    except Exception as erro:  # noqa: BLE001
+        print(f"LLM: ❌ indisponível ({type(erro).__name__}: {str(erro)[:80]})")
+        ok = False
     print(f"Núcleos de CPU: {os.cpu_count()}")
     print("\nResultado:", "✅ tudo certo" if ok else "❌ corrija os itens acima antes de seguir")
     return ok
@@ -147,8 +164,11 @@ def etapa_experimentos(args) -> bool:
     from otimizacao_ag.rastreamento import executar_ag_rastreado
 
     titulo("2. Experimentos do algoritmo genético (3 configurações x sementes)")
+    ctx = _contexto_saida(args.rapido)
+    pasta_reports: Path = ctx["reports"]
+    pasta_exp: Path = ctx["experimentos"]
     d = carregar_split()
-    EXPERIMENTOS.mkdir(parents=True, exist_ok=True)
+    pasta_exp.mkdir(parents=True, exist_ok=True)
     sementes = (1,) if args.rapido else SEMENTES
     linhas = []
     for nome, params in EXPERIMENTOS_AG.items():
@@ -160,8 +180,8 @@ def etapa_experimentos(args) -> bool:
                            n_jobs_fitness=args.n_jobs, seed=seed, **params_exec)
             print(f"-> {cfg.nome}: população {cfg.tamanho_populacao}, mutação {cfg.prob_mutacao_gene}/"
                   f"{cfg.intensidade_mutacao}, {cfg.n_geracoes} gerações ...", flush=True)
-            res = executar_ag_rastreado(d.X_treino, d.y_treino, cfg, experimento="tc-fase2-ag")
-            salvar_resultado(res, list(d.X_treino.columns), EXPERIMENTOS)
+            res = executar_ag_rastreado(d.X_treino, d.y_treino, cfg, experimento=str(ctx["exp_mlflow"]))
+            salvar_resultado(res, list(d.X_treino.columns), pasta_exp)
             val = metricas_no_conjunto(res.melhor, d, "val")
             linha = {"experimento": nome, "seed": seed, "fitness_cv": res.melhor.fitness,
                      "f2_cv": res.melhor.detalhes["f2_cv"], "recall_cv": res.melhor.detalhes["recall_cv"],
@@ -175,8 +195,8 @@ def etapa_experimentos(args) -> bool:
             print(f"   melhor: {linha['descricao']} | fitness CV {linha['fitness_cv']:.4f} | "
                   f"recall val {linha['recall_val']:.3f} | {linha['treinos']} treinos em {linha['tempo_s']}s")
     tabela = pd.DataFrame(linhas)
-    tabela.to_csv(REPORTS / "experimentos_resumo.csv", index=False)
-    print(f"\nResumo salvo em reports/experimentos_resumo.csv ({len(tabela)} execuções)")
+    tabela.to_csv(pasta_reports / "experimentos_resumo.csv", index=False)
+    print(f"\nResumo salvo em {pasta_reports.relative_to(RAIZ)}/experimentos_resumo.csv ({len(tabela)} execuções)")
     return True
 
 
@@ -191,7 +211,8 @@ def etapa_selecionar(args) -> bool:
     import pandas as pd
 
     titulo("3. Escolha do vencedor na VALIDAÇÃO")
-    arq = REPORTS / "experimentos_resumo.csv"
+    pasta_reports: Path = _contexto_saida(args.rapido)["reports"]
+    arq = pasta_reports / "experimentos_resumo.csv"
     if not arq.exists():
         print("❌ rode antes: python scripts/executar_tc.py experimentos")
         return False
@@ -205,22 +226,22 @@ def etapa_selecionar(args) -> bool:
     fase1 = metricas_no_conjunto(individuo_fase1(d), d, "val")
     escolha = {"regra": REGRA_SELECAO, "vencedor": vencedor,
                "fase1_validacao": {k: float(v) for k, v in fase1.items()}}
-    (REPORTS / "selecao.json").write_text(json.dumps(escolha, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    (pasta_reports / "selecao.json").write_text(json.dumps(escolha, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
     print(f"\nVencedor: {vencedor['experimento']} (seed {vencedor['seed']})")
     print(f"  {vencedor['descricao']}")
     print(f"  validação: recall {vencedor['recall_val']:.3f} | F2 {vencedor['f2_val']:.3f} | "
           f"FN {int(vencedor['fn_val'])} | FP {int(vencedor['fp_val'])}")
     print(f"Fase 1 na validação: recall {fase1['Recall (M)']:.3f} | F2 {fase1['F2 (M)']:.3f} | "
           f"FN {fase1['Falsos negativos']} | FP {fase1['Falsos positivos']}")
-    print("Salvo em reports/selecao.json")
+    print(f"Salvo em {pasta_reports.relative_to(RAIZ)}/selecao.json")
     return True
 
 
-def individuo_vencedor(d):
+def individuo_vencedor(d, pasta_reports: Path = REPORTS):
     from importlib import import_module
-    sel = json.loads((REPORTS / "selecao.json").read_text(encoding="utf-8"))
+    sel = json.loads((pasta_reports / "selecao.json").read_text(encoding="utf-8"))
     treinar = import_module("treinar_modelo_final")
-    return treinar.individuo_do_json(str(REPORTS / sel["vencedor"]["arquivo_melhor"]), list(d.X_treino.columns)), sel
+    return treinar.individuo_do_json(str(pasta_reports / sel["vencedor"]["arquivo_melhor"]), list(d.X_treino.columns)), sel
 
 
 # ---------------------------------------------------------------------------
@@ -230,28 +251,40 @@ def etapa_teste_final(args) -> bool:
     import pandas as pd
 
     titulo("4. Avaliação final no TESTE (uma única vez)")
-    if not (REPORTS / "selecao.json").exists():
+    ctx = _contexto_saida(args.rapido)
+    pasta_reports: Path = ctx["reports"]
+    trava: Path = ctx["trava_teste"]
+    sel_arq = pasta_reports / "selecao.json"
+    if not sel_arq.exists():
         print("❌ rode antes: python scripts/executar_tc.py selecionar")
         return False
-    if TRAVA_TESTE.exists() and not args.forcar_teste and not args.rapido:
+    sel_atual = json.loads(sel_arq.read_text(encoding="utf-8"))
+    if trava.exists() and not args.forcar_teste and not args.rapido:
+        trava_dados = json.loads(trava.read_text(encoding="utf-8"))
+        if trava_dados.get("vencedor") != sel_atual["vencedor"]["descricao"]:
+            print("❌ Inconsistência detectada: o vencedor em selecao.json difere de TESTE_JA_AVALIADO.json.")
+            print(f"   Trava:   {trava_dados.get('vencedor')}")
+            print(f"   Seleção: {sel_atual['vencedor']['descricao']}")
+            print("   Se a mudança de protocolo foi intencional, reexecute com --forcar-teste.")
+            return False
         print("⚠️ O teste JÁ foi avaliado (reports/TESTE_JA_AVALIADO.json).")
         print("   Reavaliar depois de olhar o resultado vira 'escolher pelo teste' e invalida a comparação.")
         print("   Se você mudou o protocolo de propósito, use --forcar-teste e explique no relatório.")
         return True
     d = carregar_split()
-    vencedor, sel = individuo_vencedor(d)
+    vencedor, sel = individuo_vencedor(d, pasta_reports)
     linhas = {
         "Fase 1 (GridSearch + limiar)": metricas_no_conjunto(individuo_fase1(d), d, "teste"),
         f"AG ({sel['vencedor']['experimento']}, seed {sel['vencedor']['seed']})": metricas_no_conjunto(vencedor, d, "teste"),
     }
     tabela = pd.DataFrame(linhas).T
     tabela.insert(0, "Medidas", [individuo_fase1(d).n_features, vencedor.n_features])
-    tabela.to_csv(REPORTS / "comparativo_teste.csv")
+    tabela.to_csv(pasta_reports / "comparativo_teste.csv")
     print(tabela.round(3).to_string())
     if not args.rapido:
-        TRAVA_TESTE.write_text(json.dumps({"quando": time.strftime("%Y-%m-%d %H:%M"),
-                                           "vencedor": sel["vencedor"]["descricao"]}, ensure_ascii=False), encoding="utf-8")
-    print("\nSalvo em reports/comparativo_teste.csv")
+        trava.write_text(json.dumps({"quando": time.strftime("%Y-%m-%d %H:%M"),
+                                     "vencedor": sel["vencedor"]["descricao"]}, ensure_ascii=False), encoding="utf-8")
+    print(f"\nSalvo em {pasta_reports.relative_to(RAIZ)}/comparativo_teste.csv")
     return True
 
 
@@ -259,12 +292,15 @@ def etapa_teste_final(args) -> bool:
 # 5. Modelo final para a API
 # ---------------------------------------------------------------------------
 def etapa_modelo_final(args) -> bool:
-    titulo("5. Modelo final para a API (models/modelo_triagem.joblib)")
-    sel_arq = REPORTS / "selecao.json"
-    cmd = [sys.executable, str(RAIZ / "scripts" / "treinar_modelo_final.py")]
+    ctx = _contexto_saida(args.rapido)
+    pasta_reports: Path = ctx["reports"]
+    modelo_saida: Path = ctx["modelo_saida"]
+    titulo(f"5. Modelo final para a API ({modelo_saida.relative_to(RAIZ)})")
+    sel_arq = pasta_reports / "selecao.json"
+    cmd = [sys.executable, str(RAIZ / "scripts" / "treinar_modelo_final.py"), "--saida", str(modelo_saida)]
     if sel_arq.exists():
         sel = json.loads(sel_arq.read_text(encoding="utf-8"))
-        cmd += ["--melhor-json", str(REPORTS / sel["vencedor"]["arquivo_melhor"])]
+        cmd += ["--melhor-json", str(pasta_reports / sel["vencedor"]["arquivo_melhor"])]
     r = subprocess.run(cmd, cwd=RAIZ)
     return r.returncode == 0
 
@@ -289,8 +325,9 @@ def etapa_llm(args) -> bool:
     if config.provedor == "falso":
         print("⚠️ LLM_PROVEDOR=falso: as respostas são de mentira (só para testar o fluxo).")
 
+    pasta_reports: Path = _contexto_saida(args.rapido)["reports"]
     d = carregar_split()
-    ind = individuo_vencedor(d)[0] if (REPORTS / "selecao.json").exists() else individuo_fase1(d)
+    ind = individuo_vencedor(d, pasta_reports)[0] if (pasta_reports / "selecao.json").exists() else individuo_fase1(d)
     pipe = montar_pipeline(ind, list(d.X_treino.columns)).fit(d.X_treino, d.y_treino)
     prob = pd.Series(pipe.predict_proba(d.X_val)[:, list(pipe.classes_).index("M")], index=d.X_val.index)
     n = 3 if args.rapido else 10
@@ -317,12 +354,12 @@ def etapa_llm(args) -> bool:
         print(f"  {f.id_exame}: {f.classe_prevista:<8} ({f.faixa.split(' (')[0]}) ok")
 
     tab = pd.DataFrame(linhas)
-    tab.to_csv(REPORTS / "llm_avaliacao.csv", index=False)
-    (REPORTS / "llm_exemplos.json").write_text(json.dumps(exemplos, indent=2, ensure_ascii=False), encoding="utf-8")
+    tab.to_csv(pasta_reports / "llm_avaliacao.csv", index=False)
+    (pasta_reports / "llm_exemplos.json").write_text(json.dumps(exemplos, indent=2, ensure_ascii=False), encoding="utf-8")
     colunas = [c for c in tab.columns if c not in ("exame", "real", "classe_prevista", "faixa", "prompt")]
     print("\nMédia por variante de prompt:")
     print(tab.groupby("prompt")[colunas].mean(numeric_only=True).round(3).T.to_string())
-    print("\nSalvo em reports/llm_avaliacao.csv e reports/llm_exemplos.json")
+    print(f"\nSalvo em {pasta_reports.relative_to(RAIZ)}/llm_avaliacao.csv e llm_exemplos.json")
     return True
 
 
@@ -335,12 +372,17 @@ def etapa_relatorio(args) -> bool:
     import matplotlib.pyplot as plt
     import pandas as pd
 
-    titulo("7. Gerando reports/resultados.md e as figuras")
-    FIGURAS.mkdir(parents=True, exist_ok=True)
+    ctx = _contexto_saida(args.rapido)
+    pasta_reports: Path = ctx["reports"]
+    pasta_figuras: Path = ctx["figuras"]
+    pasta_exp: Path = ctx["experimentos"]
+
+    titulo(f"7. Gerando {pasta_reports.relative_to(RAIZ)}/resultados.md e as figuras")
+    pasta_figuras.mkdir(parents=True, exist_ok=True)
     partes = ["# Resultados do Tech Challenge Fase 2 (gerado automaticamente)\n",
               f"_Gerado em {time.strftime('%d/%m/%Y %H:%M')} por `scripts/executar_tc.py relatorio`._\n"]
 
-    resumo_arq = REPORTS / "experimentos_resumo.csv"
+    resumo_arq = pasta_reports / "experimentos_resumo.csv"
     if resumo_arq.exists():
         tab = pd.read_csv(resumo_arq)
         agg = tab.groupby("experimento").agg(
@@ -349,16 +391,21 @@ def etapa_relatorio(args) -> bool:
             medidas=("n_features", "mean"), treinos=("treinos", "mean"), tempo_s=("tempo_s", "mean")).round(3)
         partes += ["## 1. Experimentos do algoritmo genético\n",
                    "Cada configuração rodou com várias sementes; a tabela mostra a média (dp = desvio padrão).\n",
-                   agg.to_markdown(), "\n",
+                   agg.to_markdown(missingval="—"), "\n",
                    "\n**Todas as execuções:**\n",
                    tab.assign(descricao=tab.descricao.str.replace(" | ", " · ", regex=False))[["experimento", "seed", "fitness_cv", "recall_val", "f2_val", "fn_val", "fp_val", "n_features",
-                        "treinos", "tempo_s", "descricao"]].round(4).to_markdown(index=False), "\n",
+                        "treinos", "tempo_s", "descricao"]].round(4).to_markdown(index=False, missingval="—"), "\n",
                    f"\n**Custo:** cada execução do AG fez em média {tab.treinos.mean():.0f} avaliações de fitness "
                    f"(cada uma = CV de 5 dobras, ou seja, ~{tab.treinos.mean() * 5:.0f} treinos). "
                    f"O GridSearchCV da Fase 1 fez {TREINOS_GRIDSEARCH_FASE1} treinos, mas num espaço muito menor "
                    "(sem seleção de medidas e com o limiar ajustado à parte).\n"]
 
-        hist = {p.stem.replace("_historico", ""): pd.read_csv(p) for p in sorted(EXPERIMENTOS.glob("*_historico.csv"))}
+        hist = {}
+        for row in tab.itertuples():
+            nome_run = f"{row.experimento}_s{int(row.seed)}"
+            arq_h = pasta_exp / f"{nome_run}_historico.csv"
+            if arq_h.exists():
+                hist[nome_run] = pd.read_csv(arq_h)
         if hist:
             fig, axes = plt.subplots(1, 2, figsize=(12, 4))
             cores = dict(zip(EXPERIMENTOS_AG, ["#999999", "#3B82A0", "#D66A54"]))
@@ -367,9 +414,9 @@ def etapa_relatorio(args) -> bool:
                 if not runs:
                     continue
                 n_ger = max(len(r) for r in runs)
-                # execuções que pararam cedo (estagnação) mantêm o último valor até o fim
+                pop_cfg = min(6, EXPERIMENTOS_AG[base]["tamanho_populacao"]) if args.rapido else EXPERIMENTOS_AG[base]["tamanho_populacao"]
                 melhor = pd.concat([r["melhor_fitness"].reindex(range(n_ger)).ffill() for r in runs], axis=1)
-                divers = pd.concat([(r["individuos_unicos"] / r["individuos_unicos"].iloc[0]).reindex(range(n_ger)).ffill()
+                divers = pd.concat([(r["individuos_unicos"] / pop_cfg).reindex(range(n_ger)).ffill()
                                     for r in runs], axis=1)
                 for ax, dados in ((axes[0], melhor), (axes[1], divers)):
                     media, dp = dados.mean(axis=1), dados.std(axis=1).fillna(0)
@@ -379,10 +426,10 @@ def etapa_relatorio(args) -> bool:
             axes[1].set(title="Diversidade: indivíduos únicos (fração da população)", xlabel="geração")
             for ax in axes:
                 ax.grid(alpha=0.3); ax.legend(fontsize=8)
-            fig.tight_layout(); fig.savefig(FIGURAS / "convergencia_diversidade.png", dpi=120); plt.close(fig)
+            fig.tight_layout(); fig.savefig(pasta_figuras / "convergencia_diversidade.png", dpi=120); plt.close(fig)
             partes.append("\n![Convergência e diversidade](figuras/convergencia_diversidade.png)\n")
 
-    sel_arq = REPORTS / "selecao.json"
+    sel_arq = pasta_reports / "selecao.json"
     if sel_arq.exists():
         sel = json.loads(sel_arq.read_text(encoding="utf-8"))
         v, f1 = sel["vencedor"], sel["fase1_validacao"]
@@ -394,24 +441,24 @@ def etapa_relatorio(args) -> bool:
                    f"| AG (vencedor) | {int(v['n_features'])} | {v['recall_val']:.3f} | {v['f2_val']:.3f} | "
                    f"{v['precisao_val']:.3f} | {int(v['fn_val'])} | {int(v['fp_val'])} |\n"]
 
-    teste_arq = REPORTS / "comparativo_teste.csv"
+    teste_arq = pasta_reports / "comparativo_teste.csv"
     if teste_arq.exists():
         t = pd.read_csv(teste_arq, index_col=0)
-        partes += ["\n## 3. Comparativo final no teste (avaliado uma única vez)\n", t.round(3).to_markdown(), "\n"]
+        partes += ["\n## 3. Comparativo final no teste (avaliado uma única vez)\n", t.round(3).to_markdown(missingval="—"), "\n"]
         fig, ax = plt.subplots(figsize=(7, 3.5))
         t[["Recall (M)", "Precisão (M)", "F2 (M)", "Accuracy"]].T.plot.bar(ax=ax, rot=0, color=["#999999", "#3B82A0"])
         ax.set_ylim(0.8, 1.01); ax.set_title("Fase 1 x AG no teste"); ax.grid(axis="y", alpha=0.3)
-        fig.tight_layout(); fig.savefig(FIGURAS / "comparativo_teste.png", dpi=120); plt.close(fig)
+        fig.tight_layout(); fig.savefig(pasta_figuras / "comparativo_teste.png", dpi=120); plt.close(fig)
         partes.append("\n![Comparativo no teste](figuras/comparativo_teste.png)\n")
 
-    llm_arq = REPORTS / "llm_avaliacao.csv"
+    llm_arq = pasta_reports / "llm_avaliacao.csv"
     if llm_arq.exists():
         l = pd.read_csv(llm_arq)
         cols = [c for c in l.columns if c not in ("exame", "real", "classe_prevista", "faixa", "prompt")]
         partes += ["\n## 4. Qualidade das explicações da LLM\n",
                    "Médias por variante de prompt (checagens automáticas de 0 a 1; juiz de 1 a 5):\n",
-                   l.groupby("prompt")[cols].mean(numeric_only=True).round(3).T.to_markdown(), "\n"]
-        ex = REPORTS / "llm_exemplos.json"
+                   l.groupby("prompt")[cols].mean(numeric_only=True).round(3).T.to_markdown(missingval="—"), "\n"]
+        ex = pasta_reports / "llm_exemplos.json"
         if ex.exists():
             exemplos = json.loads(ex.read_text(encoding="utf-8"))
             if exemplos:
@@ -419,11 +466,11 @@ def etapa_relatorio(args) -> bool:
                            json.dumps(exemplos[0]["explicacao"], indent=2, ensure_ascii=False), "\n```\n"]
 
     partes += ["\n## 5. Onde ver mais\n",
-               "- MLflow: `mlflow ui --backend-store-uri sqlite:///mlflow.db` (pasta tech-challenge/)\n",
+               "- MLflow: `mlflow ui --backend-store-uri sqlite:///mlflow.db` (na raiz do repositório)\n",
                "- Históricos por geração: `reports/experimentos/*_historico.csv`\n",
-               "- Arquitetura e decisões: `docs/arquitetura.md`, `docs/adr/`\n"]
-    (REPORTS / "resultados.md").write_text("\n".join(str(p) for p in partes), encoding="utf-8")
-    print("✅ reports/resultados.md gerado (copie as tabelas e figuras para o relatório técnico)")
+               "- Arquitetura e decisões: `docs/arquitetura.md`\n"]
+    (pasta_reports / "resultados.md").write_text("\n".join(str(p) for p in partes), encoding="utf-8")
+    print(f"✅ {pasta_reports.relative_to(RAIZ)}/resultados.md gerado")
     return True
 
 
@@ -448,9 +495,9 @@ def main():
 
     sys.path.insert(0, str(RAIZ / "scripts"))
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
-    REPORTS.mkdir(exist_ok=True)
+    _contexto_saida(args.rapido)["reports"].mkdir(parents=True, exist_ok=True)
     if args.rapido:
-        print("⚡ MODO RÁPIDO: só confere se o fluxo funciona. Os números NÃO servem para o relatório.")
+        print("⚡ MODO RÁPIDO: saída isolada em reports_rapido/ (os artefatos oficiais não são alterados).")
 
     inicio = time.perf_counter()
     etapas = list(ETAPAS) if args.etapa == "tudo" else [args.etapa]

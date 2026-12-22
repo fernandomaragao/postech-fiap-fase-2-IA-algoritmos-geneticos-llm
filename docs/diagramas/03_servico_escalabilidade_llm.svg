@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="810" viewBox="0 0 1440 810">
+  <defs>
+            <filter id="shadow" x="-4%" y="-4%" width="108%" height="112%">
+              <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+            </filter>
+            <marker id="arrow-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+            <marker id="arrow-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#1D4ED8"/>
+            </marker>
+            <marker id="arrow-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0F766E"/>
+            </marker>
+            <marker id="arrow-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#B45309"/>
+            </marker>
+            <marker id="arrow-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#6D28D9"/>
+            </marker>
+            </defs>
+  <rect width="1440" height="810" fill="#FFFFFF"/>
+  <rect x="0" y="0" width="1440" height="82" fill="#0F172A"/>
+  <text x="36" y="37" fill="#F8FAFC" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="22" font-weight="700">Escalabilidade Automática e Pipeline Anti-Alucinação com LLM</text>
+  <text x="36" y="62" fill="#CBD5E1" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13.5">Demonstração de réplicas (Docker + nginx), autoscaling real (Kubernetes HPA) e separação entre cálculo Python e redação LLM</text>
+  <rect x="1132" y="23" width="276" height="34" rx="17" fill="#1E293B" stroke="#38BDF8" stroke-width="1.2"/>
+  <text x="1270.0" y="45" text-anchor="middle" fill="#38BDF8" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600">REQUISITOS 2 &amp; 3 · ESCALA + LLM</text>
+  <rect x="28" y="100" width="630" height="300" rx="14" fill="#F0F9FF" stroke="#7DD3FC" stroke-width="1.6"/>
+  <text x="46" y="126" fill="#0C4A6E" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.4">A. ESCALA HORIZONTAL FIXA — DOCKER COMPOSE (LOCAL)</text>
+  <rect x="48" y="146" width="215" height="194" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="48" y="146" width="215" height="6" rx="3" fill="#0284C7"/>
+  <text x="62" y="173" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">Balanceador nginx</text>
+  <rect x="203.0" y="158" width="50.0" height="20" rx="10" fill="#0284C7" fill-opacity="0.13"/>
+  <text x="228.0" y="171.5" text-anchor="middle" fill="#0284C7" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">Proxy</text>
+  <text x="62" y="193" fill="#0F172A" font-family="'Cascadia Code', 'Consolas', 'Courier New', monospace" font-size="11.399999999999999" font-weight="600">deploy/nginx.conf</text>
+  <text x="62" y="211" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Porta pública :8080</text>
+  <text x="62" y="229" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="62" y="247" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• DNS dinâmico Docker</text>
+  <text x="62" y="265" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">  (resolver 127.0.0.11)</text>
+  <text x="62" y="283" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Header X-Replica</text>
+  <text x="62" y="301" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Round-robin validado</text>
+  <rect x="322" y="146" width="314" height="56" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="322" y="146" width="314" height="6" rx="3" fill="#0D9488"/>
+  <text x="336" y="173" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700">api-1 (172.19.0.2:8000)</text>
+  <text x="336" y="193" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400">FastAPI stateless · healthcheck /saude OK</text>
+  <rect x="322" y="215" width="314" height="56" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="322" y="215" width="314" height="6" rx="3" fill="#0D9488"/>
+  <text x="336" y="242" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700">api-2 (172.19.0.3:8000)</text>
+  <text x="336" y="262" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400">FastAPI stateless · healthcheck /saude OK</text>
+  <rect x="322" y="284" width="314" height="56" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="322" y="284" width="314" height="6" rx="3" fill="#0D9488"/>
+  <text x="336" y="311" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700">api-3 (172.19.0.4:8000)</text>
+  <text x="336" y="331" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.5" font-weight="400">FastAPI stateless · healthcheck /saude OK</text>
+  <path d="M 263.0 210.0 L 322.0 174.0" fill="none" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M 263.0 243.0 L 322.0 243.0" fill="none" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M 263.0 276.0 L 322.0 312.0" fill="none" stroke="#0284C7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <text x="48" y="378" fill="#0C4A6E" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.8">Comprovado nos Prints 7–9: 9 chamadas ao /saude distribuídas entre os 3 IPs internos.</text>
+  <rect x="682" y="100" width="730" height="300" rx="14" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="1.6"/>
+  <text x="700" y="126" fill="#065F46" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.4">B. ESCALABILIDADE AUTOMÁTICA — KUBERNETES + HPA (TESTADO EM CARGA)</text>
+  <rect x="702" y="146" width="200" height="145" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="702" y="146" width="200" height="6" rx="3" fill="#059669"/>
+  <text x="716" y="173" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">Carga &amp; Service</text>
+  <rect x="828.4" y="158" width="63.6" height="20" rx="10" fill="#059669" fill-opacity="0.13"/>
+  <text x="860.2" y="171.5" text-anchor="middle" fill="#059669" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">Tráfego</text>
+  <text x="716" y="193" fill="#0F172A" font-family="'Cascadia Code', 'Consolas', 'Courier New', monospace" font-size="11.399999999999999" font-weight="600">teste_carga.py</text>
+  <text x="716" y="211" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">30 conexões · 5 min</text>
+  <text x="716" y="229" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="716" y="247" fill="#0F172A" font-family="'Cascadia Code', 'Consolas', 'Courier New', monospace" font-size="11.399999999999999" font-weight="600">Service tc-api</text>
+  <text x="716" y="265" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">localhost:8081</text>
+  <rect x="938" y="146" width="224" height="145" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="938" y="146" width="224" height="6" rx="3" fill="#0F766E"/>
+  <text x="952" y="173" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">Deployment tc-api</text>
+  <rect x="1068.0" y="158" width="84.0" height="20" rx="10" fill="#0F766E" fill-opacity="0.13"/>
+  <text x="1110.0" y="171.5" text-anchor="middle" fill="#0F766E" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">1 → 4 pods</text>
+  <text x="952" y="193" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Início: 1 pod (2% CPU)</text>
+  <text x="952" y="211" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Pico: 4 pods (399% CPU)</text>
+  <text x="952" y="229" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Vazão: ~90 → ~260 req/s</text>
+  <text x="952" y="247" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">0 reinícios sob carga</text>
+  <text x="952" y="265" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Pós-carga: volta a 1 pod</text>
+  <rect x="1196" y="146" width="196" height="145" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="1196" y="146" width="196" height="6" rx="3" fill="#047857"/>
+  <text x="1210" y="173" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">HPA + metrics</text>
+  <rect x="1338.8" y="158" width="43.2" height="20" rx="10" fill="#047857" fill-opacity="0.13"/>
+  <text x="1360.4" y="171.5" text-anchor="middle" fill="#047857" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">Auto</text>
+  <text x="1210" y="193" fill="#0F172A" font-family="'Cascadia Code', 'Consolas', 'Courier New', monospace" font-size="11.399999999999999" font-weight="600">k8s/hpa.yaml</text>
+  <text x="1210" y="211" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Alvo: 50% de CPU</text>
+  <text x="1210" y="229" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Medição a cada ~15 s</text>
+  <text x="1210" y="247" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Scale-down: janela</text>
+  <text x="1210" y="265" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">de estabilização 120 s</text>
+  <path d="M 902.0 218.0 L 938.0 218.0" fill="none" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>
+  <path d="M 1196.0 196.0 L 1162.0 196.0" fill="none" stroke="#047857" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-teal)"/>
+  <rect x="1153.5" y="177.0" width="51.0" height="17" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+  <text x="1179.0" y="189.0" text-anchor="middle" fill="#047857" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600">escala</text>
+  <path d="M 1162.0 244.0 L 1196.0 244.0" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5,4" marker-end="url(#arrow-slate)"/>
+  <rect x="1156.8" y="225.0" width="44.5" height="17" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+  <text x="1179.0" y="237.0" text-anchor="middle" fill="#475569" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600">CPU %</text>
+  <text x="702" y="330" fill="#065F46" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.8">Comprovado nos Prints 10–13 (Docker Desktop kubeadm). Limite de 4 réplicas = limite do PC.</text>
+  <text x="702" y="354" fill="#475569" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.5">Nuvem opcional (IaC): Terraform OCI em infra/oci/ (Load Balancer + Pool ARM 1–2 VMs; bloqueado por falta de capacidade gratuita).</text>
+  <rect x="28" y="422" width="1384" height="336" rx="14" fill="#FAF5FF" stroke="#C4B5FD" stroke-width="1.6"/>
+  <text x="46" y="448" fill="#4C1D95" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="13.5" font-weight="700" letter-spacing="0.4">C. PIPELINE DE INTERPRETAÇÃO CLÍNICA — PYTHON CALCULA OS FATOS, A LLM APENAS REDIGE</text>
+  <rect x="48" y="466" width="248" height="220" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="48" y="466" width="248" height="6" rx="3" fill="#6D28D9"/>
+  <text x="62" y="493" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">1. Entrada &amp; Validação</text>
+  <rect x="222.4" y="478" width="63.6" height="20" rx="10" fill="#6D28D9" fill-opacity="0.13"/>
+  <text x="254.2" y="491.5" text-anchor="middle" fill="#6D28D9" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">Guard 1</text>
+  <text x="62" y="513" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Payload JSON (30 medidas)</text>
+  <text x="62" y="531" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="62" y="549" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Pydantic valida:</text>
+  <text x="62" y="567" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Valores finitos (sem NaN/Inf)</text>
+  <text x="62" y="585" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Medidas ≥ 0 (domínio físico)</text>
+  <text x="62" y="603" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• id_exame sanitizado (regex)</text>
+  <text x="62" y="621" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="62" y="639" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Inválido → HTTP 422</text>
+  <rect x="336" y="466" width="270" height="220" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="336" y="466" width="270" height="6" rx="3" fill="#0F766E"/>
+  <text x="350" y="493" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">2. Motor de Fatos</text>
+  <rect x="539.2" y="478" width="56.8" height="20" rx="10" fill="#0F766E" fill-opacity="0.13"/>
+  <text x="567.6" y="491.5" text-anchor="middle" fill="#0F766E" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">Python</text>
+  <text x="350" y="513" fill="#0F172A" font-family="'Cascadia Code', 'Consolas', 'Courier New', monospace" font-size="11.399999999999999" font-weight="600">modelo_triagem.joblib</text>
+  <text x="350" y="531" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="350" y="549" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Calcula determinísticamente:</text>
+  <text x="350" y="567" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Probabilidade (&lt;0,01 a &gt;0,99)</text>
+  <text x="350" y="585" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Classe (limiar 0,38) e faixa</text>
+  <text x="350" y="603" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Top-4 medidas (coef × z em LR)</text>
+  <text x="350" y="621" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="350" y="639" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">POST /prever retorna aqui (~10 ms)</text>
+  <rect x="646" y="466" width="330" height="220" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="646" y="466" width="330" height="6" rx="3" fill="#7C3AED"/>
+  <text x="660" y="493" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">3. Prompt Engineering &amp; LLM</text>
+  <rect x="854.8" y="478" width="111.2" height="20" rx="10" fill="#7C3AED" fill-opacity="0.13"/>
+  <text x="910.4" y="491.5" text-anchor="middle" fill="#7C3AED" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">POST /explicar</text>
+  <text x="660" y="513" fill="#0F172A" font-family="'Cascadia Code', 'Consolas', 'Courier New', monospace" font-size="11.399999999999999" font-weight="600">src/interpretacao_llm/explicador.py</text>
+  <text x="660" y="531" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="660" y="549" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• SYSTEM_PROMPT: persona médica, regras</text>
+  <text x="660" y="567" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Delimitadores &lt;dados&gt;...&lt;/dados&gt;</text>
+  <text x="660" y="585" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">  (sem id_exame externo — LGPD/segurança)</text>
+  <text x="660" y="603" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Temperatura 0,2 + JSON estrito</text>
+  <text x="660" y="621" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Provedor via .env (Groq / OpenAI / Ollama)</text>
+  <text x="660" y="639" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• Timeout configurável + reuso de cliente</text>
+  <rect x="1016" y="466" width="376" height="220" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+  <rect x="1016" y="466" width="376" height="6" rx="3" fill="#B45309"/>
+  <text x="1030" y="493" fill="#0F172A" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="14" font-weight="700">4. Resposta, Qualidade &amp; Fallback</text>
+  <rect x="1318.4" y="478" width="63.6" height="20" rx="10" fill="#B45309" fill-opacity="0.13"/>
+  <text x="1350.2" y="491.5" text-anchor="middle" fill="#B45309" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="10.5" font-weight="700">Guard 2</text>
+  <text x="1030" y="513" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">JSON estruturado para o médico:</text>
+  <text x="1030" y="531" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">  { resumo, fatores[], recomendacao, aviso }</text>
+  <text x="1030" y="549" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400"></text>
+  <text x="1030" y="567" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Avaliação (avaliacao.py):</text>
+  <text x="1030" y="585" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• 8 checagens automáticas (números fiéis, aviso,</text>
+  <text x="1030" y="603" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">  classe coerente, faixa de atenção, tamanho)</text>
+  <text x="1030" y="621" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">• LLM-juiz (fidelidade, clareza, utilidade, cautela)</text>
+  <text x="1030" y="639" fill="#334155" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12.2" font-weight="400">Falha da LLM → mantém triagem + aviso médico</text>
+  <path d="M 296.0 576.0 L 336.0 576.0" fill="none" stroke="#6D28D9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-violet)"/>
+  <path d="M 606.0 576.0 L 646.0 576.0" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-violet)"/>
+  <rect x="603.8" y="557.0" width="44.5" height="17" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+  <text x="626.0" y="569.0" text-anchor="middle" fill="#7C3AED" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600">Fatos</text>
+  <path d="M 976.0 576.0 L 1016.0 576.0" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-amber)"/>
+  <rect x="977.0" y="557.0" width="38.0" height="17" rx="4" fill="#FFFFFF" fill-opacity="0.92"/>
+  <text x="996.0" y="569.0" text-anchor="middle" fill="#B45309" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11" font-weight="600">JSON</text>
+  <text x="48" y="726" fill="#4C1D95" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="12" font-weight="600">Base para o Módulo 3: o bloco &lt;dados&gt; desacoplado permite injetar trechos de protocolos/laudos via RAG sem alterar o contrato da API.</text>
+  <rect x="0" y="776" width="1440" height="34" fill="#F8FAFC"/>
+  <line x1="0" y1="776" x2="1440" y2="776" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="36" y="797" fill="#475569" font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="11.5">Segurança clínica: /prever independe da LLM e qualquer falha externa degrada graciosamente mantendo a probabilidade e o aviso médico.   |   scripts/gerar_diagramas.py</text>
+</svg>

@@ -11,14 +11,13 @@ Registry: o parâmetro `registrar_modelo` existe, mas `scripts/executar_tc.py` n
 final servido pela API é gerado à parte e fica em `models/modelo_triagem.joblib`.
 
 Ver os resultados:
-    mlflow ui --backend-store-uri sqlite:///mlflow.db      (na pasta tech-challenge/)
+    mlflow ui --backend-store-uri sqlite:///mlflow.db      (na raiz do repositório)
 
 No Azure ML / Databricks, basta apontar MLFLOW_TRACKING_URI para o workspace: o código é o mesmo.
 """
 
 from __future__ import annotations
 
-import json
 import os
 import tempfile
 from dataclasses import asdict
@@ -39,9 +38,9 @@ METRICAS_GERACAO = ("melhor_fitness", "media_fitness", "desvio_fitness", "f2_cv_
 
 
 def configurar(experimento: str = "tc-fase2-ag", uri: str | None = None) -> None:
-    uri = uri or os.getenv("MLFLOW_TRACKING_URI", URI_PADRAO)
+    uri = uri or os.getenv("MLFLOW_TRACKING_URI") or URI_PADRAO
     mlflow.set_tracking_uri(uri)
-    # artefatos sempre em tech-challenge/mlruns, de qualquer pasta que o código seja chamado
+    # artefatos sempre na raiz do repositório (mlruns/), independente do diretório de execução
     if uri == URI_PADRAO and mlflow.get_experiment_by_name(experimento) is None:
         mlflow.create_experiment(experimento, artifact_location=(RAIZ_PROJETO / "mlruns").as_uri())
     mlflow.set_experiment(experimento)

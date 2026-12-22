@@ -10,26 +10,23 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# Kit ORIA (uso local, não versionar no repositório da FIAP)
-oria-orquestrador-ia/
-.agent/
-.claude/
-.gemini/
-AGENTS.md
-CLAUDE.md
-GEMINI.md
-
-# Segredos e artefatos locais
+# Segredos e chaves locais
 .env
-chroma_receitas/
-imagens/
+.env.*
+!.env.exemplo
+*.pem
+*.key
 
-# MLflow e modelos gerados localmente
+# Execuções locais, demos e MLflow
 mlflow.db
 mlruns/
+reports_rapido/
+reports/_demo_nb01/
 
-# Terraform (TC-008): estado e variáveis podem conter credenciais
+# Terraform / OCI
 *.tfstate
 *.tfstate.*
 *.tfvars
 .terraform/
+oci.zip
+infra/oci/*.zip

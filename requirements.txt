@@ -14,12 +14,13 @@ ipykernel==7.3.0
 openai==3.60.0
 python-dotenv==1.2.3
 
-# MLOps (módulo 03 e item 2 do TC)
+# API e MLOps (Requisito 2)
 mlflow==3.18.0
 fastapi==0.165.0
+pydantic==2.13.3
 uvicorn==0.54.0
 httpx==0.29.0
 tabulate==0.10.0
 
-# pacote do Tech Challenge (tech-challenge/src) em modo editável
+# pacote do projeto (src/) em modo editável
 -e .

@@ -3,17 +3,13 @@
 Princípio de segurança: a LLM NUNCA calcula nada. Todos os números (probabilidade, limiar,
 fatores) são calculados aqui, em Python, e entregues prontos no prompt. A LLM só traduz
 números em linguagem clínica. Isso reduz alucinação e torna a resposta verificável.
-
-Fluxo:
-    pipeline treinado + 1 exame -> fatos(): probabilidade, classe, faixa, fatores que mais pesaram
-    fatos -> montar_mensagens(): system prompt (regras) + few-shot + <dados>
-    LLM (JSON) -> explicar() devolve o dict + métricas de uso (tokens, latência)
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -29,11 +25,19 @@ log = logging.getLogger(__name__)
 FAIXA_ATENCAO = (0.20, 0.50)
 
 NOMES_PT = {
-    "radius": "raio", "texture": "textura", "perimeter": "perímetro", "area": "área",
-    "smoothness": "suavidade", "compactness": "compacidade", "concavity": "concavidade",
-    "concave points": "pontos côncavos", "symmetry": "simetria", "fractal_dimension": "dimensão fractal",
+    "radius": "raio",
+    "texture": "textura",
+    "perimeter": "perímetro",
+    "area": "área",
+    "smoothness": "suavidade",
+    "compactness": "compacidade",
+    "concavity": "concavidade",
+    "concave points": "pontos côncavos",
+    "symmetry": "simetria",
+    "fractal_dimension": "dimensão fractal",
 }
-SUFIXOS_PT = {"mean": "média", "se": "variação (erro padrão)", "worst": "pior valor"}
+SUFIXOS_PT = {"mean": "média", "se": "erro padrão", "worst": "pior valor"}
+_BLOCO_JSON = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 
 
 def nome_legivel(coluna: str) -> str:
@@ -59,9 +63,12 @@ class Fatos:
         return f"{self.probabilidade_maligno:.2f}"
 
     def bloco_dados(self) -> str:
-        """Dados entre delimitadores: a LLM só pode usar o que está aqui."""
+        """Dados entre delimitadores: a LLM só pode usar o que está aqui.
+
+        Nota de segurança/LGPD: `id_exame` não é enviado à LLM externa (evita prompt injection
+        por quebra de delimitador e reduz exposição de identificadores).
+        """
         linhas = [
-            f"id_exame: {self.id_exame}",
             f"probabilidade_maligno: {self.probabilidade_texto()}",
             f"limiar_de_decisao: {self.limiar:.2f}",
             f"classe_prevista: {self.classe_prevista}",
@@ -69,8 +76,12 @@ class Fatos:
             "fatores_que_mais_pesaram:",
         ]
         for f in self.fatores:
-            linhas.append(f"  - {f['medida']}: {f['posicao']} da média ({f['desvios']:+.1f} desvios-padrão), "
-                          f"empurra para {f['direcao']}")
+            pos = f["posicao"]
+            pos_txt = "na média" if pos == "na média" else f"{pos} da média"
+            base = f"  - {f['medida']}: {pos_txt} ({f['desvios']:+.1f} desvios-padrão)"
+            if f.get("direcao"):
+                base += f", empurra para {f['direcao']}"
+            linhas.append(base)
         return "<dados>\n" + "\n".join(linhas) + "\n</dados>"
 
 
@@ -78,8 +89,8 @@ def fatos(pipeline, exame: pd.DataFrame, limiar: float, id_exame: str = "exame",
     """Extrai do modelo os fatos que a LLM vai explicar.
 
     Contribuição de cada medida:
-    - Regressão Logística: coeficiente x valor padronizado (exato para esse modelo);
-    - outros modelos: valor padronizado (quão fora da média está), sem direção do modelo.
+    - Regressão Logística (`coef_`): coeficiente x valor padronizado (exato, com direção clínica);
+    - outros modelos (RF, KNN): valor padronizado (desvio em relação à média), sem fabricar direção causal.
     """
     idx = list(pipeline.classes_).index(CLASSE_POSITIVA)
     prob = float(pipeline.predict_proba(exame)[0, idx])
@@ -88,20 +99,33 @@ def fatos(pipeline, exame: pd.DataFrame, limiar: float, id_exame: str = "exame",
     z = prepro.transform(exame)[0]
     clf = pipeline.named_steps["classificador"]
 
-    if hasattr(clf, "coef_"):
+    tem_coef = hasattr(clf, "coef_")
+    if tem_coef:
         sinal = 1 if clf.classes_[1] == CLASSE_POSITIVA else -1
         contrib = sinal * clf.coef_[0] * z
     else:
         contrib = z
     ordem = np.argsort(-np.abs(contrib))[:n_fatores]
 
-    fatores = [{
-        "medida": nome_legivel(colunas[i]),
-        "coluna": colunas[i],
-        "desvios": float(z[i]),
-        "posicao": "acima" if z[i] > 0 else "abaixo",
-        "direcao": "maligno" if contrib[i] > 0 else "benigno",
-    } for i in ordem]
+    fatores = []
+    for i in ordem:
+        zi = float(z[i])
+        if zi > 0:
+            posicao = "acima"
+        elif zi < 0:
+            posicao = "abaixo"
+        else:
+            posicao = "na média"
+        direcao: str | None = None
+        if tem_coef and contrib[i] != 0:
+            direcao = "maligno" if contrib[i] > 0 else "benigno"
+        fatores.append({
+            "medida": nome_legivel(colunas[i]),
+            "coluna": colunas[i],
+            "desvios": zi,
+            "posicao": posicao,
+            "direcao": direcao,
+        })
 
     if FAIXA_ATENCAO[0] <= prob <= FAIXA_ATENCAO[1]:
         faixa = "atenção (resultado intermediário, revisar com cuidado)"
@@ -125,9 +149,7 @@ REGRAS OBRIGATÓRIAS:
 Responda SOMENTE com um JSON neste formato:
 {"resumo": str, "fatores": [str, ...], "recomendacao": str, "aviso": str}"""
 
-# Few-shot: um exemplo de entrada -> saída ideal (padroniza tom, formato e cautela)
 EXEMPLO_DADOS = """<dados>
-id_exame: EXEMPLO
 probabilidade_maligno: 0.07
 limiar_de_decisao: 0.33
 classe_prevista: benigno
@@ -136,10 +158,13 @@ fatores_que_mais_pesaram:
   - raio (pior valor): abaixo da média (-1.2 desvios-padrão), empurra para benigno
   - pontos côncavos (média): abaixo da média (-0.9 desvios-padrão), empurra para benigno
 </dados>"""
+
 EXEMPLO_RESPOSTA = json.dumps({
     "resumo": "O modelo estimou probabilidade de malignidade de 0,07, abaixo do limiar de 0,33, classificando o exame como benigno (baixa suspeita).",
-    "fatores": ["Raio (pior valor) abaixo da média, padrão associado a benignidade.",
-                "Pontos côncavos (média) abaixo da média, indicando contorno nuclear mais regular."],
+    "fatores": [
+        "Raio (pior valor) abaixo da média (-1,2 desvios-padrão), empurrando para benigno.",
+        "Pontos côncavos (média) abaixo da média (-0,9 desvios-padrão), empurrando para benigno.",
+    ],
     "recomendacao": "Resultado compatível com baixa suspeita; seguir a conduta clínica habitual conforme avaliação médica.",
     "aviso": "Este é um apoio à triagem e não um diagnóstico; a decisão final é do médico.",
 }, ensure_ascii=False)
@@ -153,23 +178,40 @@ def montar_mensagens(f: Fatos, usar_few_shot: bool = True) -> list[dict]:
     return mensagens
 
 
+def _parse_json_dict(bruto: str) -> dict | None:
+    texto = bruto.strip()
+    match = _BLOCO_JSON.search(texto)
+    if match:
+        texto = match.group(1).strip()
+    try:
+        parsed = json.loads(texto)
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
 def explicar(f: Fatos, cliente=None, config: ConfigLLM | None = None, usar_few_shot: bool = True) -> dict:
     """Chama a LLM e devolve {"explicacao": dict | None, "bruto": str, "tokens": int, "latencia_s": float}."""
     config = config or ConfigLLM()
     cliente = cliente or criar_cliente(config)
     inicio = time.perf_counter()
     resposta = cliente.chat.completions.create(
-        model=config.modelo, messages=montar_mensagens(f, usar_few_shot),
-        temperature=config.temperatura, response_format={"type": "json_object"},
+        model=config.modelo,
+        messages=montar_mensagens(f, usar_few_shot),
+        temperature=config.temperatura,
+        max_tokens=config.max_tokens,
+        response_format={"type": "json_object"},
     )
-    bruto = resposta.choices[0].message.content or ""
+    bruto = (resposta.choices[0].message.content or "") if getattr(resposta, "choices", None) else ""
     latencia = time.perf_counter() - inicio
-    try:
-        explicacao = json.loads(bruto)
-    except json.JSONDecodeError:
-        explicacao = None
+    explicacao = _parse_json_dict(bruto)
     uso = getattr(resposta, "usage", None)
     tokens = getattr(uso, "total_tokens", 0) if uso else 0
-    log.info("LLM %s | exame %s | %d tokens | %.2fs | json_ok=%s",
-             config.modelo, f.id_exame, tokens, latencia, explicacao is not None)
+    log.info(
+        "LLM %s | %d tokens | %.2fs | json_ok=%s",
+        config.modelo,
+        tokens,
+        latencia,
+        explicacao is not None,
+    )
     return {"explicacao": explicacao, "bruto": bruto, "tokens": tokens, "latencia_s": latencia}
