@@ -1,7 +1,7 @@
 # 🗺️ ROADMAP (Backlog) do Projeto: Tech Challenge Fase 2, reta final
 
 > 📋 **Convenções**
-> - **Escopo desta fase:** o projeto já está implementado e executado (AG, MLflow, API, LLM e relatório técnico preenchido). Este roadmap cobre **só a reta final de entrega**. Não há redesenho nem código novo. Por isso os itens são tarefas operacionais ou documentais e **não pedem spec** (`docs/specs/`).
+> - **Escopo desta fase:** o projeto já está implementado e executado (AG, MLflow, API, LLM e relatório técnico preenchido). Este roadmap cobre **só a reta final de entrega**. Não há redesenho nem código novo. Por isso os itens são tarefas operacionais ou documentais.
 > - **IDs imutáveis:** o prefixo é `TC`. O número não muda ao reordenar, e a ordem vale pela posição na seção.
 > - **Responsável:** o grupo divide as tarefas e preenche os campos `[PREENCHER]`.
 > - **Prazo oficial:** **19/01/2027 (terça)**. **Meta interna de entrega:** **12/01/2027 (terça)**, o que deixa **1 semana de folga** (13/01 a 19/01) para imprevistos como a plataforma fora do ar, regravação ou ajustes no PDF.
@@ -99,14 +99,14 @@ flowchart LR
   - **Bloqueia:** TC-006
   - **Valor:** Alto · **Esforço:** Baixo · **MoSCoW:** Must
   - **Notas:**
-    - **A raiz do repositório é `tech-challenge/`** (decisão de 29/11/2026). Rodar `git init` dentro de `tech-challenge/`, **não** na pasta-mãe. Assim a pasta de estudos, o `oria-orquestrador-ia/` e a `docs/` da raiz ficam de fora naturalmente.
+    - **A raiz do repositório é `tech-challenge/`** (decisão de 29/11/2026). Rodar `git init` dentro de `tech-challenge/`, **não** na pasta-mãe. Assim a pasta de estudos e a `docs/` da raiz ficam de fora naturalmente.
     - `docs/ROADMAP.md` e o postmortem **sobem** (fazem parte da entrega). O `.gitignore` de `tech-challenge/` não os ignora, e é isso que se quer.
     - Visibilidade: **público**, ou privado com acesso para os avaliadores, conforme o enunciado.
-    - **Antes do primeiro commit**, rodar `git status` e conferir que **não** aparecem: `.env`, `mlflow.db`, `mlruns/`, `.venv/`, `.pytest_cache/`, `__pycache__/`, `*.egg-info/` e arquivos do ORIA (`.agent/`, `.claude/`, `.gemini/`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`). Depois do push, conferir na página do GitHub.
+    - **Antes do primeiro commit**, rodar `git status` e conferir que **não** aparecem: `.env`, `mlflow.db`, `mlruns/`, `.venv/`, `.pytest_cache/`, `__pycache__/`, `*.egg-info/` e configurações locais de ferramentas (`.claude/`, `.gemini/`). Depois do push, conferir na página do GitHub.
     - O `.gitignore` já protege os arquivos do Terraform (`*.tfstate`, `*.tfstate.*`, `*.tfvars`, `.terraform/`) desde 29/11/2026, antes de o TC-008 começar.
     - `models/modelo_triagem.joblib` **precisa** subir, porque o `Dockerfile` copia esse arquivo.
     - Testar o clone em outra pasta: `pip install -r requirements.txt`, `pytest` e `docker compose up --build`.
-  - **Pronto quando:** o repositório está acessível, o clone limpo funciona e não há segredo nem arquivo do ORIA no histórico.
+  - **Pronto quando:** o repositório está acessível, o clone limpo funciona e não há segredo no histórico.
 
 - [ ] **TC-005** Gravar o vídeo (até 15 min) seguindo `docs/roteiro_video.md`
   - **Responsável:** [PREENCHER] (o roteiro já tem uma coluna "Quem" por trecho; preencher lá também)
